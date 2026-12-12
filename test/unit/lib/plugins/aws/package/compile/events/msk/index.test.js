@@ -16,6 +16,10 @@ describe('AwsCompileMSKEvents', () => {
   const saslScram512 =
     'arn:aws:secretsmanager:us-east-1:111111111111:secret:AmazonMSK_a1a1a1a1a1a1a1a1';
   const consumerGroupId = 'TestConsumerGroupId';
+  const maximumRetryAttempts = 0;
+  const bisectBatchOnFunctionError = false;
+  const maximumRecordAgeInSeconds = -1;
+  const functionResponseType = 'ReportBatchItemFailures';
   const sourceAccessConfigurations = [
     {
       Type: 'SASL_SCRAM_512_AUTH',
@@ -62,6 +66,11 @@ describe('AwsCompileMSKEvents', () => {
                     startingPositionTimestamp,
                     saslScram512,
                     consumerGroupId,
+                    maximumRetryAttempts,
+                    bisectBatchOnFunctionError,
+                    // A string, as a variable such as ${env:...} resolves to
+                    maximumRecordAgeInSeconds: String(maximumRecordAgeInSeconds),
+                    functionResponseType,
                     filterPatterns,
                     provisionedPollerConfig,
                   },
@@ -135,6 +144,10 @@ describe('AwsCompileMSKEvents', () => {
         AmazonManagedKafkaEventSourceConfig: {
           ConsumerGroupId: consumerGroupId,
         },
+        MaximumRetryAttempts: maximumRetryAttempts,
+        BisectBatchOnFunctionError: bisectBatchOnFunctionError,
+        MaximumRecordAgeInSeconds: maximumRecordAgeInSeconds,
+        FunctionResponseTypes: [functionResponseType],
         FilterCriteria: {
           Filters: [
             {

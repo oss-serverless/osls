@@ -143,6 +143,46 @@ functions:
             maximumPollers: 5
 ```
 
+## Error handling
+
+You can control what Lambda does with a batch that your function fails to process. AWS only supports these settings in provisioned mode, so `provisionedPollerConfig` must be set as well.
+
+- `maximumRetryAttempts` - the maximum number of times Lambda retries a failed batch before discarding it, from `0` to `10000`. The default is `-1`, which retries until the records expire.
+- `bisectBatchOnFunctionError` - set to `true` to split a failed batch in two and retry each half separately. AWS only allows this with a finite `maximumRetryAttempts`.
+- `maximumRecordAgeInSeconds` - the maximum age of a record that Lambda sends to your function, from `60` to `604800`. Older records are discarded. The default is `-1`, which sets no limit.
+- `functionResponseType` - set to `ReportBatchItemFailures` to let your function return a partial success result if one or more records in the batch have failed, so that Lambda retries only those records.
+
+Check [AWS documentation](https://docs.aws.amazon.com/lambda/latest/dg/kafka-retry-configurations.html) for more details, including the response your function has to return for `ReportBatchItemFailures`.
+
+```yaml
+functions:
+  compute:
+    handler: handler.compute
+    events:
+      - msk:
+          arn: arn:aws:kafka:region:XXXXXX:cluster/MyCluster/xxxx-xxxxx-xxxx
+          topic: mytopic
+          provisionedPollerConfig:
+            minimumPollers: 2
+            maximumPollers: 5
+          maximumRetryAttempts: 5
+          bisectBatchOnFunctionError: true
+          maximumRecordAgeInSeconds: 3600
+          functionResponseType: ReportBatchItemFailures
+```
+
+CloudFormation does not clear these settings when they are removed from an event that is already deployed. They stay on the event source mapping, and a deploy that removes `provisionedPollerConfig` then fails with an error such as `MaximumRetryAttempts is only available for provisioned mode`. To reset them, set `maximumRetryAttempts: -1`, `bisectBatchOnFunctionError: false` and `maximumRecordAgeInSeconds: -1`. `functionResponseType` has no such value, so set an empty list with [`resources.extensions`](../guides/resources.md#override-aws-cloudformation-resource), using the logical ID of the event source mapping from the template that `osls package` generates:
+
+```yaml
+resources:
+  extensions:
+    ComputeEventSourceMappingMSKMyClusterMytopic:
+      Properties:
+        FunctionResponseTypes: []
+```
+
+Lambda then ignores the response the function returns, so the function has to throw to fail a batch. Remove the extension again once it has been deployed, because it overrides `functionResponseType`.
+
 ## IAM Permissions
 
 osls will automatically configure the minimum set of IAM permissions for you. However, you can still add additional permissions if you need to. Read the official [AWS documentation](https://docs.aws.amazon.com/lambda/latest/dg/with-msk.html) for more information about IAM permissions for MSK events.

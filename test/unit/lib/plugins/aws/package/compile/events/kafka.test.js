@@ -18,6 +18,10 @@ describe('test/unit/lib/plugins/aws/package/compile/events/kafka.test.js', () =>
   const startingPosition = 'LATEST';
   const batchSize = 5000;
   const maximumBatchingWindow = 20;
+  const maximumRetryAttempts = 0;
+  const bisectBatchOnFunctionError = false;
+  const maximumRecordAgeInSeconds = -1;
+  const functionResponseType = 'ReportBatchItemFailures';
   const filterPatterns = [{ eventName: 'INSERT' }];
   const provisionedPollerConfig = { minimumPollers: 1, maximumPollers: 10 };
 
@@ -54,6 +58,11 @@ describe('test/unit/lib/plugins/aws/package/compile/events/kafka.test.js', () =>
                     maximumBatchingWindow,
                     enabled,
                     startingPosition,
+                    maximumRetryAttempts,
+                    bisectBatchOnFunctionError,
+                    // A string, as a variable such as ${env:...} resolves to
+                    maximumRecordAgeInSeconds: String(maximumRecordAgeInSeconds),
+                    functionResponseType,
                     filterPatterns,
                     provisionedPollerConfig,
                   },
@@ -127,6 +136,10 @@ describe('test/unit/lib/plugins/aws/package/compile/events/kafka.test.js', () =>
         FunctionName: {
           'Fn::GetAtt': [naming.getLambdaLogicalId('other'), 'Arn'],
         },
+        MaximumRetryAttempts: maximumRetryAttempts,
+        BisectBatchOnFunctionError: bisectBatchOnFunctionError,
+        MaximumRecordAgeInSeconds: maximumRecordAgeInSeconds,
+        FunctionResponseTypes: [functionResponseType],
         FilterCriteria: {
           Filters: [
             {
