@@ -578,6 +578,56 @@ describe('test/unit/lib/plugins/aws/package/compile/events/kafka.test.js', () =>
           eventSourceMappingResource.Properties.DestinationConfig.OnFailure.Destination
         ).to.equal('arn:aws:sqs:eu-central-1:000000000000:some-queue');
       });
+
+      it('should update default IAM role with statements for onFailureDestination', async () => {
+        const s3DestinationArn = 'arn:aws:s3:::some-bucket';
+        const snsDestinationArn = 'arn:aws:sns:eu-central-1:000000000000:some-topic';
+        const sqsDestinationArn = 'arn:aws:sqs:eu-central-1:000000000000:some-queue';
+        const kafkaEvent = (eventTopic, onFailureDestination) => ({
+          kafka: {
+            topic: eventTopic,
+            bootstrapServers: ['abc.xyz:9092'],
+            accessConfigurations: { saslScram256Auth: saslScram256AuthArn },
+            onFailureDestination,
+          },
+        });
+
+        const { cfTemplate } = await runServerless({
+          fixture: 'function',
+          configExt: {
+            functions: {
+              basic: {
+                events: [
+                  kafkaEvent('S3Topic', s3DestinationArn),
+                  kafkaEvent('SnsTopic', snsDestinationArn),
+                  kafkaEvent('SqsTopic', sqsDestinationArn),
+                  kafkaEvent('KafkaTopic', 'kafka://some-topic'),
+                ],
+              },
+            },
+          },
+          command: 'package',
+        });
+
+        const statements =
+          cfTemplate.Resources.IamRoleLambdaExecution.Properties.Policies[0].PolicyDocument
+            .Statement;
+        expect(statements).to.deep.include({
+          Effect: 'Allow',
+          Action: ['s3:PutObject', 's3:ListBucket'],
+          Resource: [s3DestinationArn, `${s3DestinationArn}/*`],
+        });
+        expect(statements).to.deep.include({
+          Effect: 'Allow',
+          Action: ['sns:Publish'],
+          Resource: [snsDestinationArn],
+        });
+        expect(statements).to.deep.include({
+          Effect: 'Allow',
+          Action: ['sqs:SendMessage'],
+          Resource: [sqsDestinationArn],
+        });
+      });
     });
 
     describe('startingPositionTimestamp', () => {
