@@ -128,7 +128,7 @@ functions:
 
 AWS recently added support for directly controlling the polling configuration for MSK ESMs. See the official [AWS documentation](https://docs.aws.amazon.com/lambda/latest/dg/msk-scaling-modes.html) for more information. To use that feature, add the following section to your `serverless.yml` function config:
 
-Note: at least one of `minimumPollers` or `maximumPollers` must be provided.
+Note: at least one of `minimumPollers` (from 1 to 200) or `maximumPollers` (from 1 to 2000) must be provided.
 
 ```yaml
 functions:

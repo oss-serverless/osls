@@ -24,8 +24,8 @@ describe('AwsCompileMSKEvents', () => {
   ];
   const filterPatterns = [{ value: { a: [1, 2] } }, { value: [3] }];
   const provisionedPollerConfig = {
-    minimumPollers: 2,
-    maximumPollers: 5,
+    minimumPollers: 200,
+    maximumPollers: 2000,
   };
 
   describe('when there are msk events defined', () => {
@@ -150,8 +150,8 @@ describe('AwsCompileMSKEvents', () => {
           ],
         },
         ProvisionedPollerConfig: {
-          MinimumPollers: 2,
-          MaximumPollers: 5,
+          MinimumPollers: 200,
+          MaximumPollers: 2000,
         },
       });
     });
@@ -186,6 +186,34 @@ describe('AwsCompileMSKEvents', () => {
           })
         ).to.be.rejected.and.eventually.contain({
           code: 'FUNCTION_MSK_STARTING_POSITION_TIMESTAMP_INVALID',
+        });
+      });
+    });
+
+    describe('when minimumPollers is above 200', () => {
+      it('should fail to compile EventSourceMapping resource properties', async () => {
+        await expect(
+          runServerless({
+            fixture: 'function',
+            configExt: {
+              functions: {
+                other: {
+                  events: [
+                    {
+                      msk: {
+                        topic,
+                        arn,
+                        provisionedPollerConfig: { minimumPollers: 201, maximumPollers: 300 },
+                      },
+                    },
+                  ],
+                },
+              },
+            },
+            command: 'package',
+          })
+        ).to.be.rejected.and.eventually.contain({
+          code: 'INVALID_NON_SCHEMA_COMPLIANT_CONFIGURATION',
         });
       });
     });
