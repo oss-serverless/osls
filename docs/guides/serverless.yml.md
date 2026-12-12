@@ -1077,6 +1077,8 @@ functions:
           arn: arn:aws:kafka:us-east-1:111111111:cluster/ClusterName/a1a1a1a1a
           # name of Kafka topic to consume from
           topic: kafkaTopic
+          # Optional, ARN of an SNS topic, SQS queue or S3 bucket, or a Kafka topic as kafka://my-topic, that receives a record of each discarded batch
+          onFailureDestination: arn:aws:sqs:region:XXXXXX:my-queue
           # Optional, must be in 1-10000 range
           batchSize: 100
           # Optional, must be in 0-300 range (seconds)

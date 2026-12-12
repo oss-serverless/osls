@@ -198,6 +198,7 @@ describe('AwsCompileMSKEvents', () => {
                   msk: {
                     topic,
                     arn,
+                    onFailureDestination: 'arn:aws:sqs:us-east-1:111111111111:some-queue',
                     saslScram512,
                   },
                 },
@@ -221,6 +222,7 @@ describe('AwsCompileMSKEvents', () => {
       expect(actions).not.to.include('kafka:GetBootstrapBrokers');
       expect(actions).not.to.include('kafka:ListScramSecrets');
       expect(actions).not.to.include('secretsmanager:GetSecretValue');
+      expect(actions).not.to.include('sqs:SendMessage');
     });
 
     describe('when startingPosition is AT_TIMESTAMP', () => {
@@ -310,6 +312,70 @@ describe('AwsCompileMSKEvents', () => {
         ).to.be.rejected.and.eventually.contain({
           code: 'INVALID_NON_SCHEMA_COMPLIANT_CONFIGURATION',
         });
+      });
+    });
+  });
+
+  describe('when onFailureDestination is defined', () => {
+    const s3DestinationArn = 'arn:aws:s3:::some-bucket';
+    const snsDestinationArn = 'arn:aws:sns:us-east-1:111111111111:some-topic';
+    const sqsDestinationArn = 'arn:aws:sqs:us-east-1:111111111111:some-queue';
+    const kafkaDestination = 'kafka://some-topic';
+    let resources;
+    let naming;
+
+    before(async () => {
+      const mskEvent = (eventTopic, onFailureDestination) => ({
+        msk: { topic: eventTopic, arn, onFailureDestination },
+      });
+
+      const { awsNaming, cfTemplate } = await runServerless({
+        fixture: 'function',
+        configExt: {
+          functions: {
+            basic: {
+              events: [
+                mskEvent('S3Topic', s3DestinationArn),
+                mskEvent('SnsTopic', snsDestinationArn),
+                mskEvent('SqsTopic', sqsDestinationArn),
+                mskEvent('KafkaTopic', kafkaDestination),
+              ],
+            },
+          },
+        },
+        command: 'package',
+      });
+      naming = awsNaming;
+      resources = cfTemplate.Resources;
+    });
+
+    it('should correctly compile EventSourceMapping resource properties', () => {
+      const destinationOf = (eventTopic) =>
+        resources[naming.getMSKEventLogicalId('basic', 'ClusterName', eventTopic)].Properties
+          .DestinationConfig.OnFailure.Destination;
+
+      expect(destinationOf('SqsTopic')).to.equal(sqsDestinationArn);
+      expect(destinationOf('KafkaTopic')).to.equal(kafkaDestination);
+    });
+
+    it('should update default IAM role with statements for the destinations', () => {
+      const statements =
+        resources.IamRoleLambdaExecution.Properties.Policies[0].PolicyDocument.Statement;
+
+      expect(statements).to.deep.include({
+        Effect: 'Allow',
+        Action: ['s3:PutObject', 's3:ListBucket'],
+        Resource: [s3DestinationArn, `${s3DestinationArn}/*`],
+      });
+      expect(statements).to.deep.include({
+        Effect: 'Allow',
+        Action: ['sns:Publish'],
+        Resource: [snsDestinationArn],
+      });
+      expect(statements).to.deep.include({
+        Effect: 'Allow',
+        Action: ['sqs:SendMessage'],
+        Resource: [sqsDestinationArn],
       });
     });
   });

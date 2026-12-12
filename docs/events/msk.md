@@ -136,6 +136,25 @@ functions:
                 a: [1]
 ```
 
+## Failure destinations
+
+A failure destination receives a record of each batch that Lambda discards, such as one that has failed all of its retry attempts. Set `onFailureDestination` to the ARN of an SNS topic, SQS queue or S3 bucket. A Kafka topic is written as `kafka://my-topic` and requires [provisioned mode](#provisioned-poller-configuration).
+
+osls grants the default role the permission to write to an SNS topic, SQS queue or S3 bucket. It grants nothing for a Kafka topic, so on a cluster with IAM authentication the role needs `kafka-cluster:WriteData` on that topic.
+
+For more information, see [capturing discarded batches for Amazon MSK and self-managed Apache Kafka event sources](https://docs.aws.amazon.com/lambda/latest/dg/kafka-on-failure.html).
+
+```yaml
+functions:
+  compute:
+    handler: handler.compute
+    events:
+      - msk:
+          arn: arn:aws:kafka:region:XXXXXX:cluster/MyCluster/xxxx-xxxxx-xxxx
+          topic: mytopic
+          onFailureDestination: arn:aws:sqs:region:XXXXXX:my-queue
+```
+
 ## Provisioned Poller Configuration
 
 AWS recently added support for directly controlling the polling configuration for MSK ESMs. See the official [AWS documentation](https://docs.aws.amazon.com/lambda/latest/dg/msk-scaling-modes.html) for more information. To use that feature, add the following section to your `serverless.yml` function config:
@@ -163,6 +182,8 @@ You can control what Lambda does with a batch that your function fails to proces
 - `bisectBatchOnFunctionError` - set to `true` to split a failed batch in two and retry each half separately. AWS only allows this with a finite `maximumRetryAttempts`.
 - `maximumRecordAgeInSeconds` - the maximum age of a record that Lambda sends to your function, from `60` to `604800`. Older records are discarded. The default is `-1`, which sets no limit.
 - `functionResponseType` - set to `ReportBatchItemFailures` to let your function return a partial success result if one or more records in the batch have failed, so that Lambda retries only those records.
+
+A [failure destination](#failure-destinations) receives a record of each discarded batch. When one is set, Lambda retries a batch at most 10 times if `maximumRetryAttempts` is `-1`.
 
 Check [AWS documentation](https://docs.aws.amazon.com/lambda/latest/dg/kafka-retry-configurations.html) for more details, including the response your function has to return for `ReportBatchItemFailures`.
 
