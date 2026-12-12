@@ -411,7 +411,12 @@ export interface AWS {
               startingPositionTimestamp?: number;
               topic: string;
               consumerGroupId?: string;
+              maximumRetryAttempts?: number;
+              bisectBatchOnFunctionError?: boolean;
+              maximumRecordAgeInSeconds?: number;
+              functionResponseType?: 'ReportBatchItemFailures';
               filterPatterns?: FilterPatterns;
+              provisionedPollerConfig?: { maximumPollers?: number; minimumPollers?: number };
               onFailureDestination?: string;
             };
           }
@@ -449,6 +454,10 @@ export interface AWS {
               topic: string;
               saslScram512?: AwsArnString;
               consumerGroupId?: string;
+              maximumRetryAttempts?: number;
+              bisectBatchOnFunctionError?: boolean;
+              maximumRecordAgeInSeconds?: number;
+              functionResponseType?: 'ReportBatchItemFailures';
               filterPatterns?: FilterPatterns;
               provisionedPollerConfig?: { maximumPollers?: number; minimumPollers?: number };
             };

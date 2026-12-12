@@ -1091,10 +1091,22 @@ functions:
           saslScram512: arn:aws:secretsmanager:region:XXXXXX:secret:AmazonMSK_xxxxxx
           # Optional, specifies the consumer group ID to be used when consuming from Kafka. If not provided, a random UUID will be generated
           consumerGroupId: MyConsumerGroupId
+          # Optional, must be in 0-10000 range, or -1 (default) to retry until the records expire, requires provisionedPollerConfig
+          maximumRetryAttempts: 5
+          # Optional, splits a failed batch in two before retrying, requires provisionedPollerConfig and a finite maximumRetryAttempts
+          bisectBatchOnFunctionError: true
+          # Optional, must be in 60-604800 range (seconds), or -1 (default) for no limit, requires provisionedPollerConfig
+          maximumRecordAgeInSeconds: 3600
+          # Optional, lets the function report which records of a batch failed, requires provisionedPollerConfig
+          functionResponseType: ReportBatchItemFailures
           # Optional, specifies event pattern content filtering
           filterPatterns:
             - value:
                 a: [1, 2]
+          # Optional, configures provisioned mode, at least one of minimumPollers or maximumPollers must be provided
+          provisionedPollerConfig:
+            minimumPollers: 2
+            maximumPollers: 5
 ```
 
 ### ActiveMQ
@@ -1158,6 +1170,14 @@ functions:
           enabled: false
           # Optional, specifies the consumer group ID to be used when consuming from Kafka. If not provided, a random UUID will be generated
           consumerGroupId: MyConsumerGroupId
+          # Optional, must be in 0-10000 range, or -1 (default) to retry until the records expire, requires provisionedPollerConfig
+          maximumRetryAttempts: 5
+          # Optional, splits a failed batch in two before retrying, requires provisionedPollerConfig and a finite maximumRetryAttempts
+          bisectBatchOnFunctionError: true
+          # Optional, must be in 60-604800 range (seconds), or -1 (default) for no limit, requires provisionedPollerConfig
+          maximumRecordAgeInSeconds: 3600
+          # Optional, lets the function report which records of a batch failed, requires provisionedPollerConfig
+          functionResponseType: ReportBatchItemFailures
           # Optional, specifies event pattern content filtering
           filterPatterns:
             - eventName: INSERT
