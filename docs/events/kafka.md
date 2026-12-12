@@ -157,7 +157,8 @@ functions:
 
 ## Failure destinations
 
-A failure destination allows you to send messages that failed processing repeatedly to be sent to an SNS Topic, SQS Queue or another lambda function.
+A failure destination allows you to send messages that failed processing repeatedly to be sent to an SNS Topic, SQS Queue, S3 Bucket or Kafka Topic.
+A Kafka topic is written as `kafka://my-topic` and requires [provisioned mode](#setting-provisionedpollerconfig).
 By default, Lambda discards oversized records (> 6MB) and records that fail all retry attempts.
 Configuring an on-failure destination ensures that you don't lose data when your Lambda function encounters errors.
 For more information, see [capturing discarded batches for a self-managed Apache Kafka event source](https://docs.aws.amazon.com/lambda/latest/dg/with-kafka-on-failure.html)
@@ -171,6 +172,9 @@ functions:
           accessConfigurations:
             saslScram512Auth: arn:aws:secretsmanager:us-east-1:01234567890:secret:MyBrokerSecretName
           topic: MySelfManagedKafkaTopic
+          bootstrapServers:
+            - abc3.xyz.com:9092
+            - abc2.xyz.com:9092
           onFailureDestination: arn:aws:sqs:us-east-1:01234567890:my-queue
 ```
 
