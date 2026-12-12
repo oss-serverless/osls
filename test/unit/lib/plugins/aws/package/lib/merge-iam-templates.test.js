@@ -665,6 +665,36 @@ describe('lib/plugins/aws/package/lib/mergeIamTemplates.test.js', () => {
         });
       });
 
+      it('should not update the default role for a function with its own role', async () => {
+        const { awsNaming, cfTemplate } = await runServerless({
+          fixture: 'function',
+          command: 'package',
+          configExt: {
+            provider: {
+              vpc: {
+                subnetIds: ['subnet-01010101'],
+                securityGroupIds: ['sg-0a0a0a0a'],
+              },
+            },
+            functions: {
+              basic: {
+                role: 'arn:aws:iam::123456789012:role/functionRole',
+                tracing: 'Active',
+              },
+              other: {
+                vpc: null,
+              },
+            },
+          },
+        });
+
+        const { Properties } = cfTemplate.Resources[awsNaming.getRoleLogicalId()];
+        expect(Properties.ManagedPolicyArns).to.equal(undefined);
+        expect(
+          Properties.Policies[0].PolicyDocument.Statement.flatMap((statement) => statement.Action)
+        ).not.to.include('xray:PutTraceSegments');
+      });
+
       it('should support `functions[].disableLogs`', async () => {
         const functionName = serverless.service.getFunction('fnDisableLogs').name;
         const functionLogGroupName = naming.getLogGroupName(functionName);

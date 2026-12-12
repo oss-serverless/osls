@@ -3597,6 +3597,20 @@ describe('lib/plugins/aws/package/compile/functions/index.test.js', () => {
               handler: 'target.handler',
               role: 'arn:aws:iam::123456789012:role/functionRole',
             },
+            fnRoleArnWithSettings: {
+              handler: 'target.handler',
+              role: 'arn:aws:iam::123456789012:role/functionRole',
+              onError: 'arn:aws:sns:us-east-1:123456789012:own-role-failures',
+              kmsKeyArn: 'arn:aws:kms:us-east-1:123456789012:key/own-role',
+              fileSystemConfig: {
+                localMountPath: '/mnt/own-role',
+                arn: 'arn:aws:elasticfilesystem:us-east-1:111111111111:access-point/fsap-b2b2b2b2b2b2b2b2b',
+              },
+              vpc: {
+                subnetIds: ['subnet-01010101'],
+                securityGroupIds: ['sg-0a0a0a0a'],
+              },
+            },
             fnRoleName: {
               handler: 'target.handler',
               role: 'LogicalNameRole',
@@ -3949,6 +3963,16 @@ describe('lib/plugins/aws/package/compile/functions/index.test.js', () => {
         Key: 'functionTag',
         Value: serviceConfig.functions.fnTags.tags.functionTag,
       });
+    });
+
+    it('should not update default IAM role for a function with its own role', () => {
+      const { onError, kmsKeyArn, fileSystemConfig } =
+        serviceConfig.functions.fnRoleArnWithSettings;
+      const resources = iamRolePolicyStatements.flatMap((statement) => statement.Resource);
+
+      expect(resources).not.to.include(onError);
+      expect(resources).not.to.include(kmsKeyArn);
+      expect(resources).not.to.include(fileSystemConfig.arn);
     });
 
     it('should support `functions[].onError` as arn', () => {

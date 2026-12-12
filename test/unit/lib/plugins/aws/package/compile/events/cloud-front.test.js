@@ -700,6 +700,37 @@ describe('test/unit/lib/plugins/aws/package/compile/events/cloudFront.test.js', 
       });
     });
 
+    it('should not update the default IAM role when the function has a custom role', async () => {
+      const { cfTemplate } = await runServerless({
+        fixture: 'function',
+        command: 'package',
+        configExt: {
+          functions: {
+            first: {
+              name: 'first',
+              handler: 'first.handler',
+              role: 'arn:aws:iam::123456789012:role/functionRole',
+              events: [
+                {
+                  cloudFront: {
+                    eventType: 'viewer-request',
+                    origin: 's3://bucketname.s3.amazonaws.com/files',
+                  },
+                },
+              ],
+            },
+          },
+        },
+      });
+      const { Properties } = cfTemplate.Resources.IamRoleLambdaExecution;
+      expect(Properties.AssumeRolePolicyDocument.Statement[0].Principal.Service).to.deep.equal([
+        'lambda.amazonaws.com',
+      ]);
+      expect(
+        Properties.Policies[0].PolicyDocument.Statement.flatMap((statement) => statement.Resource)
+      ).to.not.deep.include({ 'Fn::Sub': 'arn:${AWS::Partition}:logs:*:*:*' });
+    });
+
     it('should throw if more than one origin with the same PathPattern', async () => {
       return expect(
         runServerless({

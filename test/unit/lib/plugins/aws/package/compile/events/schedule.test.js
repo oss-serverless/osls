@@ -440,6 +440,30 @@ describe('test/unit/lib/plugins/aws/package/compile/events/schedule.test.js', ()
     expect(invokeFunctionStatement).to.be.undefined;
   });
 
+  it('should not have scheduler policies when the function has a custom role', async () => {
+    const events = [
+      {
+        schedule: {
+          rate: 'rate(15 minutes)',
+          method: METHOD_SCHEDULER,
+        },
+      },
+    ];
+
+    const { iamResource: thisIamResource } = await run(events, { functionRole: 'customRole' });
+
+    const assumeRoleStatement = thisIamResource.Properties.AssumeRolePolicyDocument.Statement[0];
+
+    expect(assumeRoleStatement.Principal.Service).to.not.include('scheduler.amazonaws.com');
+
+    const policyStatements = thisIamResource.Properties.Policies[0].PolicyDocument.Statement;
+    const invokeFunctionStatement = policyStatements.find((statement) =>
+      statement.Action.includes('lambda:InvokeFunction')
+    );
+
+    expect(invokeFunctionStatement).to.be.undefined;
+  });
+
   it('should not create schedule resources when no scheduled event is given', async () => {
     expect((await run([])).scheduleCfResources).to.be.empty;
   });
