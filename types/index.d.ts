@@ -452,7 +452,7 @@ export interface AWS {
               startingPosition?: 'LATEST' | 'TRIM_HORIZON' | 'AT_TIMESTAMP';
               startingPositionTimestamp?: number;
               topic: string;
-              saslScram512?: AwsArnString;
+              saslScram512?: AwsSecretsManagerArnString;
               consumerGroupId?: string;
               maximumRetryAttempts?: number;
               bisectBatchOnFunctionError?: boolean;
