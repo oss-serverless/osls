@@ -103,6 +103,18 @@ functions:
           saslScram512: arn:aws:secretsmanager:region:XXXXXX:secret:AmazonMSK_xxxxxx
 ```
 
+osls grants the default role access to the secret, but it cannot know the KMS key that encrypts it, so the role also needs `kms:Decrypt` on that key:
+
+```yaml
+provider:
+  iam:
+    role:
+      statements:
+        - Effect: Allow
+          Action: kms:Decrypt
+          Resource: arn:aws:kms:region:XXXXXX:key/xxxx-xxxxx-xxxx
+```
+
 ## Setting filter patterns
 
 This configuration allows customers to filter event before lambda invocation. It accepts up to 5 filter criterion by default and up to 10 with quota extension. If one event matches at least 1 pattern, lambda will process it.

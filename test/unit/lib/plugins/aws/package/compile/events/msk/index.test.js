@@ -123,6 +123,23 @@ describe('AwsCompileMSKEvents', () => {
       });
     });
 
+    it('should update default IAM role with SASL/SCRAM statements', () => {
+      const statements = defaultIamRole.Properties.Policies[0].PolicyDocument.Statement;
+      expect(statements).to.deep.include({
+        Effect: 'Allow',
+        Action: ['kafka:ListScramSecrets'],
+        Resource: [arn],
+      });
+      expect(statements).to.deep.include({
+        Effect: 'Allow',
+        Action: ['secretsmanager:GetSecretValue'],
+        Resource: [saslScram512],
+      });
+      expect(
+        statements.filter((statement) => statement.Action.includes('kafka:ListScramSecrets'))
+      ).to.have.length(1);
+    });
+
     it('should correctly compile EventSourceMapping resource DependsOn ', () => {
       expect(minimalEventSourceMappingResource.DependsOn).to.include('IamRoleLambdaExecution');
       expect(allParamsEventSourceMappingResource.DependsOn).to.include('IamRoleLambdaExecution');
@@ -181,6 +198,7 @@ describe('AwsCompileMSKEvents', () => {
                   msk: {
                     topic,
                     arn,
+                    saslScram512,
                   },
                 },
               ],
@@ -197,11 +215,12 @@ describe('AwsCompileMSKEvents', () => {
       expect(eventSourceMappingResource.DependsOn).to.deep.equal([]);
 
       const defaultIamRole = cfTemplate.Resources.IamRoleLambdaExecution;
-      expect(
-        defaultIamRole.Properties.Policies[0].PolicyDocument.Statement.flatMap(
-          (statement) => statement.Action
-        )
-      ).not.to.include('kafka:GetBootstrapBrokers');
+      const actions = defaultIamRole.Properties.Policies[0].PolicyDocument.Statement.flatMap(
+        (statement) => statement.Action
+      );
+      expect(actions).not.to.include('kafka:GetBootstrapBrokers');
+      expect(actions).not.to.include('kafka:ListScramSecrets');
+      expect(actions).not.to.include('secretsmanager:GetSecretValue');
     });
 
     describe('when startingPosition is AT_TIMESTAMP', () => {
@@ -234,6 +253,34 @@ describe('AwsCompileMSKEvents', () => {
           })
         ).to.be.rejected.and.eventually.contain({
           code: 'FUNCTION_MSK_STARTING_POSITION_TIMESTAMP_INVALID',
+        });
+      });
+    });
+
+    describe('when saslScram512 is not the ARN of a secret', () => {
+      it('should fail to compile EventSourceMapping resource properties', async () => {
+        await expect(
+          runServerless({
+            fixture: 'function',
+            configExt: {
+              functions: {
+                other: {
+                  events: [
+                    {
+                      msk: {
+                        topic,
+                        arn,
+                        saslScram512: 'arn:aws:secretsmanager:*:*:secret:*',
+                      },
+                    },
+                  ],
+                },
+              },
+            },
+            command: 'package',
+          })
+        ).to.be.rejected.and.eventually.contain({
+          code: 'INVALID_NON_SCHEMA_COMPLIANT_CONFIGURATION',
         });
       });
     });
