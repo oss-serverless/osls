@@ -16,6 +16,8 @@ const s3DestinationArn = 'arn:aws:s3:::failed-batches';
 const snsDestinationArn = 'arn:aws:sns:region:account:snstopic';
 const kinesisOptionsDestinationArn = 'arn:aws:sns:region:account:kinesisoptions';
 const existingConsumerArn = 'arn:aws:kinesis:region:account:stream/xyz/consumer/foobar:1558544531';
+const customRoleConsumerArn =
+  'arn:aws:kinesis:region:account:stream/xyz/consumer/custom-role:1558544531';
 
 const ddbGetAttArn = { 'Fn::GetAtt': ['SomeDdbTable', 'StreamArn'] };
 const s3GetAttArn = { 'Fn::GetAtt': ['FailedBatchesBucket', 'Arn'] };
@@ -376,6 +378,18 @@ describe('test/unit/lib/plugins/aws/package/compile/events/stream.test.js', () =
                 },
               ],
             },
+            kinesisExistingConsumer: {
+              handler: 'basic.handler',
+              events: [
+                {
+                  stream: {
+                    arn: foreignKinesisImportArn,
+                    type: 'kinesis',
+                    consumer: existingConsumerArn,
+                  },
+                },
+              ],
+            },
             kinesisImportCustomIam: {
               handler: 'basic.handler',
               role: {
@@ -386,7 +400,7 @@ describe('test/unit/lib/plugins/aws/package/compile/events/stream.test.js', () =
                   stream: {
                     arn: foreignKinesisImportArn,
                     type: 'kinesis',
-                    consumer: existingConsumerArn,
+                    consumer: customRoleConsumerArn,
                   },
                 },
               ],
@@ -652,7 +666,7 @@ describe('test/unit/lib/plugins/aws/package/compile/events/stream.test.js', () =
       expect(
         getStreamResource('kinesisImportCustomIam', 'kinesis', 'ForeignKinesis').Properties
           .EventSourceArn
-      ).to.equal(existingConsumerArn);
+      ).to.equal(customRoleConsumerArn);
     });
 
     it('should support ARN string for `destinations.onFailure`', () => {

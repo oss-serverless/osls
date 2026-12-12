@@ -7,6 +7,7 @@ describe('test/unit/lib/plugins/aws/package/compile/events/sqs.test.js', () => {
   describe('regular configuration', () => {
     let directArnEventSourceMappingResource;
     let basicEventSourceMappingResource;
+    let stackOutputRoleEventSourceMappingResource;
     let arnCfGetAttEventSourceMappingResource;
     let arnCfImportEventSourceMappingResource;
     let arnCfJoinEventSourceMappingResource;
@@ -32,6 +33,21 @@ describe('test/unit/lib/plugins/aws/package/compile/events/sqs.test.js', () => {
             directArn: {
               handler: 'basic.handler',
               events: [{ sqs: 'arn:aws:sqs:region:account:MyQueue' }],
+            },
+            customRole: {
+              handler: 'basic.handler',
+              role: { 'Fn::ImportValue': 'MyImportedRole' },
+              events: [{ sqs: 'arn:aws:sqs:region:account:CustomRoleQueue' }],
+            },
+            stackOutputRole: {
+              handler: 'basic.handler',
+              role: { 'Fn::GetAtt': ['RolesStack', 'Outputs.RoleArn'] },
+              events: [{ sqs: 'arn:aws:sqs:region:account:StackOutputRoleQueue' }],
+            },
+            defaultRoleReference: {
+              handler: 'basic.handler',
+              role: { 'Fn::GetAtt': ['IamRoleLambdaExecution', 'Arn'] },
+              events: [{ sqs: 'arn:aws:sqs:region:account:DefaultRoleQueue' }],
             },
             arnCfGetAtt: {
               handler: 'basic.handler',
@@ -76,6 +92,12 @@ describe('test/unit/lib/plugins/aws/package/compile/events/sqs.test.js', () => {
 
       const basicFunctionLogicalId = awsNaming.getQueueLogicalId('basic', 'some-queue-name');
       basicEventSourceMappingResource = cfTemplate.Resources[basicFunctionLogicalId];
+
+      const stackOutputRoleLogicalId = awsNaming.getQueueLogicalId(
+        'stackOutputRole',
+        'StackOutputRoleQueue'
+      );
+      stackOutputRoleEventSourceMappingResource = cfTemplate.Resources[stackOutputRoleLogicalId];
 
       const arnCfGetAttLogicalId = awsNaming.getQueueLogicalId('arnCfGetAtt', 'SomeQueue');
       arnCfGetAttEventSourceMappingResource = cfTemplate.Resources[arnCfGetAttLogicalId];
@@ -156,6 +178,7 @@ describe('test/unit/lib/plugins/aws/package/compile/events/sqs.test.js', () => {
           Resource: [
             'arn:aws:sqs:region:account:some-queue-name',
             'arn:aws:sqs:region:account:MyQueue',
+            'arn:aws:sqs:region:account:DefaultRoleQueue',
             { 'Fn::GetAtt': ['SomeQueue', 'Arn'] },
             { 'Fn::ImportValue': 'ForeignQueue' },
             {
@@ -181,6 +204,10 @@ describe('test/unit/lib/plugins/aws/package/compile/events/sqs.test.js', () => {
       expect(
         iamRoleLambdaExecution.Properties.Policies[0].PolicyDocument.Statement
       ).to.deep.include.members(iamRoleStatments);
+    });
+
+    it('should depend on the resource that provides the function role', () => {
+      expect(stackOutputRoleEventSourceMappingResource.DependsOn).to.deep.equal(['RolesStack']);
     });
   });
 

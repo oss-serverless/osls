@@ -150,7 +150,7 @@ describe('test/unit/lib/plugins/aws/package/compile/events/activemq.test.js', ()
   });
 
   describe('configuring activemq events', () => {
-    it('should not add dependsOn for imported role', async () => {
+    it('should not add dependsOn or update default IAM role for imported role', async () => {
       const { awsNaming, cfTemplate } = await runServerless({
         fixture: 'function',
         configExt: {
@@ -175,6 +175,13 @@ describe('test/unit/lib/plugins/aws/package/compile/events/activemq.test.js', ()
       const eventSourceMappingResource =
         cfTemplate.Resources[awsNaming.getActiveMQEventLogicalId('basic', queue)];
       expect(eventSourceMappingResource.DependsOn).to.deep.equal([]);
+
+      const defaultIamRole = cfTemplate.Resources.IamRoleLambdaExecution;
+      expect(
+        defaultIamRole.Properties.Policies[0].PolicyDocument.Statement.flatMap(
+          (statement) => statement.Action
+        )
+      ).not.to.include('mq:DescribeBroker');
     });
   });
 
