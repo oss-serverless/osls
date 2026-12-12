@@ -343,7 +343,8 @@ describe('test/unit/lib/plugins/aws/package/compile/events/stream.test.js', () =
                     arn: kinesisOptionsStreamArn,
                     batchWindow: 15,
                     maximumRetryAttempts: 5,
-                    maximumRecordAgeInSeconds: 180,
+                    // A string, as a variable such as ${env:...} resolves to
+                    maximumRecordAgeInSeconds: '-1',
                     destinations: {
                       onFailure: kinesisOptionsDestinationArn,
                     },
@@ -624,7 +625,7 @@ describe('test/unit/lib/plugins/aws/package/compile/events/stream.test.js', () =
       expect(
         getStreamResource('kinesisOptions', 'kinesis', 'options').Properties
           .MaximumRecordAgeInSeconds
-      ).to.equal(180);
+      ).to.equal(-1);
     });
 
     it('should support `parallelizationFactor`', () => {
