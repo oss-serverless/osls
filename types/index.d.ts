@@ -452,6 +452,7 @@ export interface AWS {
               startingPosition?: 'LATEST' | 'TRIM_HORIZON' | 'AT_TIMESTAMP';
               startingPositionTimestamp?: number;
               topic: string;
+              onFailureDestination?: string;
               saslScram512?: AwsSecretsManagerArnString;
               consumerGroupId?: string;
               maximumRetryAttempts?: number;

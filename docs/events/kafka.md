@@ -238,7 +238,7 @@ You can control what Lambda does with a batch that your function fails to proces
 - `maximumRecordAgeInSeconds` - the maximum age of a record that Lambda sends to your function, from `60` to `604800`. Older records are discarded. The default is `-1`, which sets no limit.
 - `functionResponseType` - set to `ReportBatchItemFailures` to let your function return a partial success result if one or more records in the batch have failed, so that Lambda retries only those records.
 
-A [failure destination](#failure-destinations) receives a record of each discarded batch.
+A [failure destination](#failure-destinations) receives a record of each discarded batch. When one is set, Lambda retries a batch at most 10 times if `maximumRetryAttempts` is `-1`.
 
 Check [AWS documentation](https://docs.aws.amazon.com/lambda/latest/dg/kafka-retry-configurations.html) for more details, including the response your function has to return for `ReportBatchItemFailures`.
 
