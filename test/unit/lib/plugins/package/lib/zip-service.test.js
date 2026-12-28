@@ -43,7 +43,7 @@ const expectNpmListCall = (stub, index, envName) => {
   expect(call.args[0]).to.equal('npm');
   expect(call.args[1]).to.deep.equal([
     'ls',
-    `--${envName}=true`,
+    envName === 'dev' ? '--include=dev' : '--omit=dev',
     '--parseable=true',
     '--long=false',
     '--silent',
@@ -154,6 +154,24 @@ describe('zipService', () => {
   });
 
   describe('#excludeDevDependencies()', () => {
+    it('keeps runtime dependencies and excludes dev dependencies using the installed npm', async () => {
+      const PackagePlugin = require('../../../../../../lib/plugins/package/package');
+      const manifest = { dependencies: { runtime: '1.0.0' }, devDependencies: { tool: '1.0.0' } };
+      for (const name of ['runtime', 'tool']) {
+        const dir = path.join(tmpDirPath, 'node_modules', name);
+        await fs.promises.mkdir(dir, { recursive: true });
+        await fs.promises.writeFile(
+          path.join(dir, 'package.json'),
+          JSON.stringify({ name, version: '1.0.0' })
+        );
+      }
+      await fs.promises.writeFile(path.join(tmpDirPath, 'package.json'), JSON.stringify(manifest));
+
+      const result = await new PackagePlugin(serverless, {}).excludeDevDependencies(params);
+      expect(result.exclude).to.include(path.join('node_modules', 'tool', '**'));
+      expect(result.exclude).not.to.include(path.join('node_modules', 'runtime', '**'));
+    });
+
     it('should resolve when opted out of dev dependency exclusion', async () => {
       packagePlugin.serverless.service.package.excludeDevDependencies = false;
 
